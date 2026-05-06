@@ -28,6 +28,13 @@ ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -i /home/Etienne
 scp -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -i /home/Etienne/.ssh/id_rsa.pub root@AP3:/tmp/AP3_OpenWRT_backup.tar.gz /mnt/Share/Configurations/TP-Link/AP3/;
 ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -i /home/Etienne/.ssh/id_rsa.pub root@AP3 rm -f /tmp/AP3_OpenWRT_backup.tar.gz;
 
+# Sync and Backup DNS configurations
+scp -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -i /home/Etienne/.ssh/id_rsa.pub Etienne@coredns001:/etc/coredns/* /mnt/Share/Configurations/CoreDNS;
+scp -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -i /home/Etienne/.ssh/id_rsa.pub /mnt/Share/Configurations/CoreDNS/* Etienne@coredns002:/tmp/;
+ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -i /home/Etienne/.ssh/id_rsa.pub Etienne@coredns002 /usr/bin/sudo /usr/bin/cp /tmp/Corefile /etc/coredns/
+ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -i /home/Etienne/.ssh/id_rsa.pub Etienne@coredns002 /usr/bin/sudo /usr/bin/cp /tmp/Hosts.conf /etc/coredns/;
+ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -i /home/Etienne/.ssh/id_rsa.pub Etienne@coredns002 /usr/bin/sudo systemctl restart coredns.service;
+
 # Preparing Snapshot folder
 /usr/bin/echo "Preparing snapshot folder";
 /usr/bin/btrfs property set -ts /mnt/Share/History/HYPER/$(date +"%Y-%m-%d") ro false;
@@ -72,9 +79,13 @@ done;
 # Sync with S3 EazyBackup
 /usr/bin/echo "Syncing with S3 EazyBackup";
 /usr/bin/rm -rf /home/Etienne/HK/RClone*.log;
-/usr/bin/rclone copy /mnt/Share/History/HYPER/2025-12-09/Medias EazyBackup:share/Medias --metadata --progress --checkers 50 --transfers 50 --s3-chunk-size=128M --s3-upload-concurrency 5 --fast-list --delete-excluded --ignore-existing  --skip-links --ignore-errors --log-level=DEBUG --config /home/Etienne/HK/RClone/rclone.conf --exclude-from /home/Etienne/HK/RClone/Exclude --log-file=/home/Etienne/HK/RClone-HYPER.log;
-/usr/bin/rclone copy /mnt/Share/History/HYPER/$(date +"%Y-%m-%d")/Configurations EazyBackup:share/Configurations --metadata --progress --checkers 50 --transfers 50 --s3-chunk-size=128M --s3-upload-concurrency 5 --fast-list --delete-excluded --ignore-existing  --skip-links --ignore-errors --log-level=DEBUG --config /home/Etienne/HK/RClone/rclone.conf --exclude-from /home/Etienne/HK/RClone/Exclude --log-file=/home/Etienne/HK/RClone-HYPER.log;
-/usr/bin/rclone copy /mnt/Share/History/HYPER/$(date +"%Y-%m-%d")/Documents EazyBackup:share/Documents --metadata --progress --checkers 50 --transfers 50 --s3-chunk-size=128M --s3-upload-concurrency 5 --fast-list --delete-excluded --ignore-existing  --skip-links --ignore-errors --log-level=DEBUG --config /home/Etienne/HK/RClone/rclone.conf --exclude-from /home/Etienne/HK/RClone/Exclude --log-file=/home/Etienne/HK/RClone-HYPER.log;
+
+/usr/bin/rclone sync /mnt/Share/History/HYPER/$(date +"%Y-%m-%d")/Medias S3-OVH:/stdo-s3-share/Medias --metadata --progress --checkers 50 --transfers 50 --s3-chunk-size=128M --s3-upload-concurrency 5 --fast-list --delete-excluded --ignore-existing  --skip-links --ignore-errors \
+--log-level=DEBUG --config /home/Etienne/HK/RClone/rclone.conf --exclude-from /home/Etienne/HK/RClone/Exclude --log-file=/home/Etienne/HK/RClone-HYPER.log;
+/usr/bin/rclone sync /mnt/Share/History/HYPER/$(date +"%Y-%m-%d")/Configurations S3-OVH:/stdo-s3-share/Configurations --metadata --progress --checkers 50 --transfers 50 --s3-chunk-size=128M --s3-upload-concurrency 5 --fast-list --delete-excluded --ignore-existing  --skip-links \
+--ignore-errors --log-level=DEBUG --config /home/Etienne/HK/RClone/rclone.conf --exclude-from /home/Etienne/HK/RClone/Exclude --log-file=/home/Etienne/HK/RClone-HYPER.log;
+/usr/bin/rclone sync /mnt/Share/History/HYPER/$(date +"%Y-%m-%d")/Documents S3-OVH:/stdo-s3-share/Documents --metadata --progress --checkers 50 --transfers 50 --s3-chunk-size=128M --s3-upload-concurrency 5 --fast-list --delete-excluded --ignore-existing  --skip-links \
+--ignore-errors --log-level=DEBUG --config /home/Etienne/HK/RClone/rclone.conf --exclude-from /home/Etienne/HK/RClone/Exclude --log-file=/home/Etienne/HK/RClone-HYPER.log;
 
 # Modify Backup.log owner
 /usr/bin/echo "Modifying log owner";
